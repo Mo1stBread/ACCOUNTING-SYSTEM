@@ -4,6 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Accounting</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="styles.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
@@ -11,9 +14,9 @@
 
 <div id="authScreen">
   <form class="card" id="authForm" novalidate>
-    <div class="brand"><div class="mark" aria-hidden="true">$</div><div><h1>Accounting</h1><p>Books &amp; financial statements</p></div></div>
+    <div class="brand"><div class="mark" aria-hidden="true">₱</div><div><h1>Accounting</h1><p>Books &amp; financial statements</p></div></div>
     <h2>Sign in</h2>
-    <p class="sub">You must be signed in to use this system — your data is private to your account.</p>
+    <p class="sub">Sign in to open your books.</p>
     <div class="field"><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required></div>
     <div class="field"><label for="authPass">Password</label><input id="authPass" type="password" autocomplete="current-password" minlength="6" required></div>
     <div class="errtext" id="authErr" role="alert" style="margin-top:8px"></div>
@@ -26,7 +29,7 @@
 
 <div id="appScreen" style="display:none">
 <aside class="sidebar">
-  <div class="brand"><div class="mark" aria-hidden="true">$</div><div><h1>Accounting</h1><p>Books &amp; financial statements</p></div></div>
+  <div class="brand"><div class="mark" aria-hidden="true">₱</div><div><h1>Accounting</h1></div></div>
   <nav id="mainNav" aria-label="Sections">
     <p class="navgroup">Overview</p>
     <button class="tab active" data-view="dash" aria-current="page">Dashboard</button>
@@ -53,13 +56,13 @@
   <!-- DASHBOARD -->
   <section class="view active" id="view-dash">
     <div class="grid">
-      <div class="card stat"><p class="statlabel">Total transactions</p><p class="statval" id="statTotal">0</p></div>
-      <div class="card stat"><p class="statlabel">Recorded</p><p class="statval good" id="statRecorded">0</p></div>
-      <div class="card stat"><p class="statlabel">Pending</p><p class="statval warn" id="statPending">0</p></div>
-      <div class="card stat"><p class="statlabel">Original journal entries</p><p class="statval" id="statOriginal">0</p></div>
-      <div class="card stat"><p class="statlabel">Adjusting entries</p><p class="statval" id="statAdjusting">0</p></div>
-      <div class="card stat"><p class="statlabel">Trial balance status</p><p class="statval" id="statTbStatus">—</p></div>
-      <div class="card stat"><p class="statlabel">Net income</p><p class="statval" id="statNetIncome">—</p></div>
+      <div class="card stat"><p class="statlabel">Total transactions</p><p class="statval" id="statTotal">0</p><div class="mini" id="chartTotal"></div></div>
+      <div class="card stat"><p class="statlabel">Recorded</p><p class="statval good" id="statRecorded">0</p><div class="mini" id="chartRecorded"></div></div>
+      <div class="card stat"><p class="statlabel">Pending</p><p class="statval warn" id="statPending">0</p><div class="mini" id="chartPending"></div></div>
+      <div class="card stat"><p class="statlabel">Original journal entries</p><p class="statval" id="statOriginal">0</p><div class="mini" id="chartOriginal"></div></div>
+      <div class="card stat"><p class="statlabel">Adjusting entries</p><p class="statval" id="statAdjusting">0</p><div class="mini" id="chartAdjusting"></div></div>
+      <div class="card stat"><p class="statlabel">Trial balance status</p><p class="statval" id="statTbStatus">0</p><div class="mini" id="chartTb"></div></div>
+      <div class="card stat"><p class="statlabel">Net income</p><p class="statval" id="statNetIncome">0</p><div class="mini" id="chartNetIncome"></div></div>
     </div>
     <div class="card">
       <h2>Recorded vs. pending</h2>
@@ -93,17 +96,18 @@
   <!-- TRANSACTIONS -->
   <section class="view" id="view-txn">
     <div class="card">
-      <h2>New transaction</h2>
+      <h2 id="txnFormTitle">New transaction</h2>
       <p class="sub">Create the header first, then post its debit/credit lines under Journal Entries. Status becomes Recorded automatically once those lines balance.</p>
       <div class="row">
         <div class="field"><label for="txnDate">Date</label><input type="date" id="txnDate"><div class="errtext" id="err-txnDate"></div></div>
         <div class="field wide"><label for="txnDesc">Description</label><input id="txnDesc" placeholder="e.g. Owner invested ₱100,000 cash in business"><div class="errtext" id="err-txnDesc"></div></div>
       </div>
-      <div class="actions"><button class="btn" id="createTxnBtn">Create transaction</button></div>
+      <div class="actions"><button class="btn" id="createTxnBtn">Create transaction</button>
+        <button class="btn ghost" id="cancelTxnEditBtn" style="display:none">Cancel edit</button></div>
     </div>
     <div class="card"><h2>All transactions</h2>
       <div class="tablewrap"><table id="txnTable"><thead><tr><th>Date</th><th>Description</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table></div>
-      <div class="empty" id="txnEmpty" style="display:none">No transactions yet.</div>
+      <div class="empty" id="txnEmpty" style="display:none">No transactions yet. Create your first one above.</div>
       <div id="txnDetail" class="detailbox" style="display:none"></div>
     </div>
     <div class="card"><h2>View by account</h2>
@@ -122,7 +126,7 @@
       <p class="statusline" id="jeTxnStatus"></p>
       <div class="linehead" aria-hidden="true"><span>Account</span><span>Debit</span><span>Credit</span><span></span></div>
       <div id="jeLines"></div>
-      <button class="btn ghost sm" id="addJeLineBtn">+ Add line</button>
+      <button class="btn ghost sm" id="addJeLineBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add line</button>
       <div class="balancebar" id="jeBalanceBar" aria-live="polite"></div>
       <div class="errtext" id="err-jeLines" role="alert"></div>
       <div class="actions"><button class="btn" id="postJeBtn">Post entry</button>
@@ -130,7 +134,7 @@
     </div>
     <div class="card"><h2>All journal entries</h2>
       <div class="tablewrap"><table id="jeTable"><thead><tr><th>Transaction</th><th>Account</th><th class="num">Debit</th><th class="num">Credit</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table></div>
-      <div class="empty" id="jeEmpty" style="display:none">No journal entries yet.</div>
+      <div class="empty" id="jeEmpty" style="display:none">No journal entries yet. Post one above.</div>
     </div>
   </section>
 
@@ -148,7 +152,7 @@
   <section class="view" id="view-adj">
     <div class="card">
       <h2 id="adjFormTitle">New adjusting entry</h2>
-      <p class="sub">An explanation is required — it's shown as the comment in the list below.</p>
+      <p class="sub">Explain why this adjustment is needed. The explanation shows in the list below.</p>
       <div class="row">
         <div class="field"><label for="adjDate">Date</label><input type="date" id="adjDate"><div class="errtext" id="err-adjDate"></div></div>
         <div class="field wide"><label for="adjDesc">Description</label><input id="adjDesc"><div class="errtext" id="err-adjDesc"></div></div>
@@ -156,7 +160,7 @@
       <div class="field" style="margin-top:4px"><label for="adjComment">Explanation (required)</label><textarea id="adjComment" rows="2" placeholder="e.g. Accrue October rent not yet invoiced"></textarea></div>
       <div class="linehead" aria-hidden="true"><span>Account</span><span>Debit</span><span>Credit</span><span></span></div>
       <div id="adjLines"></div>
-      <button class="btn ghost sm" id="addAdjLineBtn">+ Add line</button>
+      <button class="btn ghost sm" id="addAdjLineBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add line</button>
       <div class="balancebar" id="adjBalanceBar" aria-live="polite"></div>
       <div class="errtext" id="err-adjLines" role="alert"></div>
       <div class="actions">
@@ -166,7 +170,7 @@
     </div>
     <div class="card"><h2>Adjusting entries</h2>
       <div class="tablewrap"><table id="adjTable"><thead><tr><th>Date</th><th>Description</th><th>Explanation</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody></tbody></table></div>
-      <div class="empty" id="adjEmpty" style="display:none">No adjusting entries yet.</div>
+      <div class="empty" id="adjEmpty" style="display:none">No adjusting entries yet. Post one above.</div>
     </div>
   </section>
 
@@ -177,7 +181,7 @@
       <p class="sub">Unadjusted (regular entries only), Adjustments (adjusting entries only), and Adjusted (combined).</p>
       <div class="tablewrap"><table id="atbTable"><thead>
         <tr><th rowspan="2">Number</th><th rowspan="2">Account</th><th rowspan="2">Type</th>
-          <th colspan="2" style="text-align:center">Unadjusted</th><th colspan="2" style="text-align:center">Adjustments</th><th colspan="2" style="text-align:center">Adjusted</th></tr>
+          <th colspan="2" class="center">Unadjusted</th><th colspan="2" class="center">Adjustments</th><th colspan="2" class="center">Adjusted</th></tr>
         <tr><th class="num">Debit</th><th class="num">Credit</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Debit</th><th class="num">Credit</th></tr>
       </thead><tbody></tbody><tfoot></tfoot></table></div>
       <div class="balancebar" id="atbBalanceBar"></div>
@@ -194,7 +198,7 @@
         <div class="field"><label for="isStart">From</label><input type="date" id="isStart"></div>
         <div class="field"><label for="isEnd">To</label><input type="date" id="isEnd"></div>
       </div>
-      <div id="isOutput" class="stmt" style="margin-top:16px"></div>
+      <div id="isOutput" class="stmt"></div>
     </div>
   </section>
 
@@ -207,7 +211,7 @@
         <div class="field"><label for="soeStart">From</label><input type="date" id="soeStart"></div>
         <div class="field"><label for="soeEnd">To</label><input type="date" id="soeEnd"></div>
       </div>
-      <div id="soeOutput" class="stmt" style="margin-top:16px"></div>
+      <div id="soeOutput" class="stmt"></div>
     </div>
   </section>
 
@@ -215,12 +219,16 @@
   <section class="view" id="view-sfp">
     <div class="card">
       <h2>Statement of financial position</h2>
-      <p class="sub">Asset and liability balances as of the "To" date, including regular and adjusting entries; owner's equity rolls forward over the period like the statement of owner's equity. Equipment, furniture, buildings, land, vehicles and accumulated depreciation are non-current assets; long-term loans, mortgages and bonds are non-current liabilities.</p>
+      <p class="sub">Balances as of the "To" date, with owner's equity rolled forward over the period.</p>
+      <details class="howto"><summary>How accounts are classified</summary>
+        <p>Assets and liabilities include regular and adjusting entries up to and including the "To" date. Owner's equity rolls forward over the period the same way as the statement of owner's equity.</p>
+        <p>Equipment, furniture, buildings, land, vehicles and accumulated depreciation are non-current assets. Long-term loans, mortgages and bonds are non-current liabilities. Everything else is current.</p>
+      </details>
       <div class="row">
         <div class="field"><label for="sfpStart">From</label><input type="date" id="sfpStart"></div>
         <div class="field"><label for="sfpEnd">To</label><input type="date" id="sfpEnd"></div>
       </div>
-      <div id="sfpOutput" class="stmt" style="margin-top:16px"></div>
+      <div id="sfpOutput" class="stmt"></div>
       <div class="balancebar" id="sfpBalanceBar" style="display:none"></div>
     </div>
   </section>
@@ -229,12 +237,16 @@
   <section class="view" id="view-cf">
     <div class="card">
       <h2>Statement of cash flows</h2>
-      <p class="sub">Direct method, from every entry that touches a cash account (Asset accounts named Cash, Bank or Petty cash). Capital, drawings and loans/notes are financing; equipment, furniture, buildings, land and vehicles are investing; everything else is operating.</p>
+      <p class="sub">Direct method, built from every entry that touches a cash account.</p>
+      <details class="howto"><summary>How accounts are classified</summary>
+        <p>Cash accounts are Asset accounts with Cash, Bank or Petty cash in the name.</p>
+        <p>Capital, drawings, loans and notes are financing. Equipment, furniture, buildings, land and vehicles are investing. Everything else is operating.</p>
+      </details>
       <div class="row">
         <div class="field"><label for="cfStart">From</label><input type="date" id="cfStart"></div>
         <div class="field"><label for="cfEnd">To</label><input type="date" id="cfEnd"></div>
       </div>
-      <div id="cfOutput" class="stmt" style="margin-top:16px"></div>
+      <div id="cfOutput" class="stmt"></div>
       <div class="balancebar" id="cfBalanceBar" style="display:none"></div>
     </div>
   </section>
